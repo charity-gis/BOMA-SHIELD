@@ -25,7 +25,6 @@ zone_names = df_scored['name'].tolist()
 # ---------------------------------------------------------
 # CONTACT MANAGEMENT UI
 # ---------------------------------------------------------
-st.info("⚠️ **Note:** The 'Manage Saved Contacts' section below is for demo purposes only.")
 with st.expander("📋 Manage Saved Contacts"):
     col_add, col_view = st.columns([1, 1.5])
     
@@ -152,12 +151,20 @@ if st.button(" Dispatch SMS Alert via TalkSasa", type="primary"):
         else:
             results = notifier.send_bulk_alerts(all_numbers, advisory_text, selected_zone['name'])
             
-            success_count = sum(1 for r in results if r['status'] in ['SUCCESS', 'FALLBACK_SANDBOX'])
-            if success_count > 0:
-                st.success(f" Successfully dispatched {success_count} / {len(all_numbers)} SMS Alerts!")
+            live_count = sum(1 for r in results if r.get('mode') == 'LIVE_TALKSASA' and r['status'] == 'SUCCESS')
+            sandbox_count = sum(1 for r in results if r['status'] == 'FALLBACK_SANDBOX' or r.get('mode') == 'SANDBOX_SIMULATION')
+            if live_count > 0:
+                st.success(f"Dispatched {live_count} / {len(all_numbers)} live SMS alerts via TalkSasa.")
                 with st.expander("View Dispatch Details"):
                     st.json(results)
+            elif sandbox_count > 0:
+                st.warning(
+                    "Simulated in Sandbox Mode (no real SMS was sent). "
+                    "Add a valid `TALKSASA_API_KEY` and approved `TALKSASA_SENDER_ID` to a `.env` file in the project root to send live SMS."
+                )
+                with st.expander("View Dispatch Details", expanded=True):
+                    st.json(results)
             else:
-                st.error(f" Failed to dispatch alerts.")
+                st.error("Failed to dispatch alerts.")
                 if results:
-                    st.error(f" Error: {results[0].get('error')}")
+                    st.error(f"Error: {results[0].get('error')}")

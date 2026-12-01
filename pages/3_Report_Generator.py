@@ -214,7 +214,7 @@ def generate_pdf():
                                 path_effects=[plt.matplotlib.patheffects.withStroke(linewidth=2, foreground='white')])
             
             try:
-                cx.add_basemap(ax, source=cx.providers.CartoDB.Positron)
+                cx.add_basemap(ax, source=cx.providers.Esri.WorldGrayCanvas)
             except Exception as e:
                 print("Basemap failed:", e)
                 

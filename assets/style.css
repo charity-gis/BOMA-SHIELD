@@ -7,45 +7,90 @@ html, body, [class*="css"] {
     font-family: 'Inter', sans-serif !important;
 }
 
-/* Hide Default Streamlit Elements */
+/* Hide Default Streamlit Chrome while keeping sidebar toggle accessible */
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
-header {visibility: hidden;}
+header[data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+/* Sidebar Polish */
+[data-testid="stSidebar"] {
+    background: #0c0c0f !important;
+    border-right: 1px solid #27272a !important;
+}
 
 /* Tighten Layout Padding */
 .block-container {
-    padding-top: 1rem !important;
-    padding-bottom: 0rem !important;
+    padding-top: 1.25rem !important;
+    padding-bottom: 2rem !important;
     padding-left: 2rem !important;
     padding-right: 2rem !important;
     max-width: 100% !important;
 }
 
+/* Hero Header Banner */
+.boma-hero {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.10) 0%, rgba(24, 24, 27, 0.95) 55%, rgba(16, 185, 129, 0.08) 100%);
+    border: 1px solid #27272a;
+    border-left: 3px solid #06b6d4;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.boma-hero-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #f4f4f5;
+    letter-spacing: -0.025em;
+    margin: 0 0 6px 0;
+}
+.boma-hero-sub {
+    color: #a1a1aa;
+    font-size: 0.95rem;
+    margin: 0 0 10px 0;
+}
+.boma-status-pill {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: #22d3ee;
+    background: rgba(6, 182, 212, 0.10);
+    border: 1px solid rgba(6, 182, 212, 0.30);
+    border-radius: 999px;
+    padding: 3px 12px;
+}
+
 /* CTI Metric Cards */
 .cti-card {
-    background: #18181b; /* zinc-900 */
-    border: 1px solid #27272a; /* zinc-800 */
-    border-radius: 6px;
-    padding: 16px;
+    background: linear-gradient(180deg, rgba(24, 24, 27, 0.96) 0%, rgba(15, 15, 18, 0.98) 100%);
+    border: 1px solid #27272a;
+    border-top: 2px solid #06b6d4;
+    border-radius: 8px;
+    padding: 16px 18px;
     margin-bottom: 12px;
     transition: all 0.2s ease-in-out;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 .cti-card:hover {
-    border-color: #3f3f46; /* zinc-700 */
+    border-color: #3f3f46;
+    border-top-color: #22d3ee;
     transform: translateY(-2px);
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.6);
 }
 
 /* Specific Glows for Severity */
 .cti-card.critical {
-    border-color: rgba(239, 68, 68, 0.4); /* red-500 */
-    box-shadow: inset 0 0 10px rgba(239, 68, 68, 0.05), 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+    border-color: rgba(239, 68, 68, 0.35);
+    border-top: 2px solid #ef4444;
+    box-shadow: inset 0 0 14px rgba(239, 68, 68, 0.06), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 .cti-card.warning {
-    border-color: rgba(245, 158, 11, 0.4); /* amber-500 */
+    border-color: rgba(245, 158, 11, 0.35);
+    border-top: 2px solid #f59e0b;
 }
 
 /* Typography Inside Cards */

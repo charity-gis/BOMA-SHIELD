@@ -7,15 +7,16 @@ from openai import OpenAI
 # Load environment variables
 load_dotenv()
 
-# Initialize Groq client using OpenAI SDK
-api_key = os.getenv('GROQ_API_KEY')
-if not api_key:
-    raise RuntimeError('GROQ_API_KEY not found in environment variables')
 
-client = OpenAI(
-    api_key=api_key,
-    base_url="https://api.groq.com/openai/v1"
-)
+def _get_client() -> OpenAI:
+    """Return a Groq OpenAI-compatible client, raising if GROQ_API_KEY is missing."""
+    api_key = os.getenv('GROQ_API_KEY')
+    if not api_key:
+        raise RuntimeError('GROQ_API_KEY not found in environment variables')
+    return OpenAI(
+        api_key=api_key,
+        base_url="https://api.groq.com/openai/v1"
+    )
 
 # Expanded safety check to block data manipulation and arbitrary file reading
 DISALLOWED_PATTERNS = re.compile(r"\b(DROP|DELETE|INSERT|UPDATE|ALTER|COPY|INSTALL|LOAD|ATTACH|DETACH|READ_CSV|READ_PARQUET|READ_JSON|PRAGMA|SYSTEM)\b", re.IGNORECASE)
@@ -44,7 +45,7 @@ def generate_sql(prompt: str, temperature: float = 0.2) -> str:
         "5. The spatial data is stored as a string in the 'wkt' column. You MUST use ST_GeomFromText(wkt) to convert it to a geometry before using DuckDB spatial functions."
     )
 
-    response = client.chat.completions.create(
+    response = _get_client().chat.completions.create(
         model='llama-3.3-70b-versatile',
         messages=[
             {"role": "system", "content": schema_instruction},
@@ -93,7 +94,7 @@ def generate_report_answer(prompt: str, report_text: str, temperature: float = 0
         f"--- SITUATION REPORT ---\n{report_text}\n-----------------------"
     )
 
-    response = client.chat.completions.create(
+    response = _get_client().chat.completions.create(
         model='llama-3.3-70b-versatile',
         messages=[
             {"role": "system", "content": system_instruction},

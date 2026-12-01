@@ -3,16 +3,50 @@ import json
 import geopandas as gpd
 import pandas as pd
 import datetime
+from shapely import wkt
+
 
 class GEEFetcher:
     """
     Google Earth Engine (GEE) Data Fetcher for Boma Shield.
     Fetches real-time Sentinel-2 / MODIS NDVI and CHIRPS rainfall
-    directly for each conservancy polygon in AMBOSELI CONSERVANCIES.shp.
+    directly for each conservancy polygon.
     """
-    def __init__(self, shapefile_path="AMBOSELI CONSERVANCIES.shp"):
+    def __init__(
+        self,
+        shapefile_path="AMBOSELI CONSERVANCIES.shp",
+        parquet_path="data/parquet/conservancies.parquet",
+        duckdb_path="data/boma_shield.duckdb",
+    ):
         self.shapefile_path = shapefile_path
+        self.parquet_path = parquet_path
+        self.duckdb_path = duckdb_path
         self.ee_initialized = False
+
+    def _load_zones_gdf(self) -> gpd.GeoDataFrame:
+        """Load conservancy polygons from shapefile, Parquet, or DuckDB."""
+        if self.shapefile_path and os.path.exists(self.shapefile_path):
+            return gpd.read_file(self.shapefile_path).to_crs(epsg=4326)
+
+        if self.parquet_path and os.path.exists(self.parquet_path):
+            df = pd.read_parquet(self.parquet_path)
+            df['geometry'] = df['wkt'].apply(wkt.loads)
+            return gpd.GeoDataFrame(df, geometry='geometry', crs="EPSG:4326")
+
+        if self.duckdb_path and os.path.exists(self.duckdb_path):
+            import duckdb
+            con = duckdb.connect(self.duckdb_path, read_only=True)
+            try:
+                df = con.execute("SELECT *, wkt FROM conservancies").fetchdf()
+            finally:
+                con.close()
+            df['geometry'] = df['wkt'].apply(wkt.loads)
+            return gpd.GeoDataFrame(df, geometry='geometry', crs="EPSG:4326")
+
+        raise FileNotFoundError(
+            f"No conservancy geometry source found (checked {self.shapefile_path}, "
+            f"{self.parquet_path}, and {self.duckdb_path})."
+        )
 
     def init_gee(self, project_id=None):
         """
@@ -58,8 +92,7 @@ class GEEFetcher:
         import ee
         print(f"[*] Querying Google Earth Engine over last {days_back} days...")
         
-        gdf = gpd.read_file(self.shapefile_path)
-        gdf_4326 = gdf.to_crs(epsg=4326)
+        gdf_4326 = self._load_zones_gdf()
 
         end_date = datetime.datetime.now()
         start_date = end_date - datetime.timedelta(days=days_back)

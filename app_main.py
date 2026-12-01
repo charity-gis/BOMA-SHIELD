@@ -15,7 +15,6 @@ import src.validation_data
 import src.sms_notifier
 from dotenv import load_dotenv
 load_dotenv()
-from src.ai_query import generate_sql, run_query
 importlib.reload(src.spatial_engine)
 importlib.reload(src.risk_engine)
 importlib.reload(src.risk_score)
@@ -78,7 +77,7 @@ selected_week_key = st.sidebar.selectbox(
     help="Select weekly dekad to view satellite vegetation and rainfall risk evolution."
 )
 
-if st.sidebar.button("🔄 Fetch Live Satellite Data", help="Fetches the latest 30-day NDVI and Rainfall data from Google Earth Engine. Note: Requires GEE authentication."):
+if st.sidebar.button("Fetch Live Satellite Data", help="Fetches the latest 30-day NDVI and Rainfall data from Google Earth Engine. Note: Requires GEE authentication."):
     with st.sidebar.status("Fetching latest data from GEE...", expanded=True) as status:
         try:
             from src.gee_fetcher import GEEFetcher
@@ -175,20 +174,23 @@ avg_risk_score = round(df_scored['risk_score'].mean(), 1)
 total_waterpoints = len(gdf_waterpoints)
 
 # Header Section
-st.title(" Boma Shield — Early Warning Risk Portal")
-st.markdown(f"Dynamic weekly risk assessment and early warning system for the Amboseli-Tsavo-Kilimanjaro Ecosystem. Active Scope: {scope_choice} | {dekad_options[selected_week_key].strip()}.")
-
-st.info("📱 **Mobile & Smartphone Users:** To navigate between pages, tap the menu icon **`>`** in the top-left corner, or use the quick access buttons below!")
+st.markdown(f"""
+<div class="boma-hero">
+    <div class="boma-hero-title">Boma Shield — Early Warning Risk Portal</div>
+    <p class="boma-hero-sub">Dynamic weekly human-wildlife conflict risk assessment for the Amboseli-Tsavo-Kilimanjaro Ecosystem.</p>
+    <span class="boma-status-pill">Scope: {scope_choice} &nbsp;|&nbsp; {dekad_options[selected_week_key].strip()}</span>
+</div>
+""", unsafe_allow_html=True)
 
 col_nav1, col_nav2, col_nav3 = st.columns(3)
 with col_nav1:
-    if st.button("💬 Go to SMS Alerts Page", use_container_width=True, type="primary"):
+    if st.button("Go to SMS Alerts Page", use_container_width=True, type="primary"):
         st.switch_page("pages/1_SMS_Alerts.py")
 with col_nav2:
-    if st.button("🤖 Go to AI Assistant Page", use_container_width=True):
+    if st.button("Go to AI Assistant Page", use_container_width=True):
         st.switch_page("pages/2_AI_Query.py")
 with col_nav3:
-    if st.button("📄 Go to Report Generator", use_container_width=True):
+    if st.button("Go to Report Generator", use_container_width=True):
         st.switch_page("pages/3_Report_Generator.py")
 
 st.markdown("---")
@@ -221,14 +223,37 @@ with l3:
 with l4:
     show_incidents = st.checkbox("Incident Sample", value=True)
 
+TILE_STYLES = {
+    "OpenStreetMap": {
+        "tiles": "OpenStreetMap",
+        "attr": None,
+    },
+    "Esri Dark Gray": {
+        "tiles": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        "attr": "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+    },
+    "Esri Light Gray": {
+        "tiles": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        "attr": "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+    },
+    "Esri Satellite": {
+        "tiles": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        "attr": "Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community",
+    },
+}
+
 col_style, col_zoom = st.columns([1, 1])
 with col_style:
-    map_style = st.selectbox("Map Style", ["CartoDB dark_matter", "OpenStreetMap", "CartoDB positron"], index=0)
+    map_style = st.selectbox("Map Style", list(TILE_STYLES.keys()), index=0)
 with col_zoom:
-    auto_zoom = st.checkbox("🎯 Auto-Zoom to Filtered Region Alone", value=True, help="Automatically zoom and center the map around your selected Analysis Scope or Specific Ranch.")
+    auto_zoom = st.checkbox("Auto-Zoom to Filtered Region Alone", value=True, help="Automatically zoom and center the map around your selected Analysis Scope or Specific Ranch.")
 
 # Initialize Folium Map centered around Amboseli (-2.7, 37.35)
-m = folium.Map(location=[-2.70, 37.35], zoom_start=9, tiles=map_style)
+style_cfg = TILE_STYLES[map_style]
+map_kwargs = {"location": [-2.70, 37.35], "zoom_start": 9, "tiles": style_cfg["tiles"]}
+if style_cfg["attr"]:
+    map_kwargs["attr"] = style_cfg["attr"]
+m = folium.Map(**map_kwargs)
 
 
 # Overlay National Parks (Dark Green Boundaries)
@@ -335,13 +360,13 @@ if show_incidents:
 
 # Dynamic Legend HTML
 legend_html = '''
-<div style="background-color: rgba(6, 78, 59, 0.9); padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 10px; font-size: 0.9rem;">
-    <div style="display:flex; align-items:center;"><div style="width:15px; height:15px; background-color:#ef4444; border-radius:3px; margin-right:5px;"></div> High Risk (>= 66%)</div>
-    <div style="display:flex; align-items:center;"><div style="width:15px; height:15px; background-color:#f59e0b; border-radius:3px; margin-right:5px;"></div> Medium Risk (33-66%)</div>
-    <div style="display:flex; align-items:center;"><div style="width:15px; height:15px; background-color:#10b981; border-radius:3px; margin-right:5px;"></div> Low Risk (< 33%)</div>
-    <div style="display:flex; align-items:center;"><div style="width:10px; height:10px; background-color:#0284c7; border:2px solid #38bdf8; border-radius:50%; margin-right:5px;"></div> Water Point</div>
-    <div style="display:flex; align-items:center;"><div style="width:10px; height:10px; background-color:#c084fc; border:2px solid #a855f7; border-radius:50%; margin-right:5px;"></div> Town/Settlement</div>
-    <div style="display:flex; align-items:center;"><div style="width:20px; height:4px; border-top:2px dashed #10b981; margin-right:5px;"></div> National Park Boundary</div>
+<div style="background-color: #18181b; padding: 10px 14px; border-radius: 8px; border: 1px solid #27272a; display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; font-size: 0.85rem; color: #d4d4d8;">
+    <div style="display:flex; align-items:center;"><div style="width:12px; height:12px; background-color:#ef4444; border-radius:3px; margin-right:6px;"></div> High Risk (>= 66%)</div>
+    <div style="display:flex; align-items:center;"><div style="width:12px; height:12px; background-color:#f59e0b; border-radius:3px; margin-right:6px;"></div> Medium Risk (33-66%)</div>
+    <div style="display:flex; align-items:center;"><div style="width:12px; height:12px; background-color:#10b981; border-radius:3px; margin-right:6px;"></div> Low Risk (< 33%)</div>
+    <div style="display:flex; align-items:center;"><div style="width:10px; height:10px; background-color:#0284c7; border:2px solid #38bdf8; border-radius:50%; margin-right:6px;"></div> Water Point</div>
+    <div style="display:flex; align-items:center;"><div style="width:10px; height:10px; background-color:#c084fc; border:2px solid #a855f7; border-radius:50%; margin-right:6px;"></div> Town/Settlement</div>
+    <div style="display:flex; align-items:center;"><div style="width:20px; height:2px; border-top:2px dashed #10b981; margin-right:6px;"></div> National Park Boundary</div>
 </div>
 '''
 st.markdown(legend_html, unsafe_allow_html=True)
@@ -369,16 +394,16 @@ selected_zone = df_scored[df_scored['name'] == selected_zone_name].iloc[0]
 
 lvl = selected_zone['risk_level']
 score = selected_zone['risk_score']
-badge_class = f"badge-{lvl.lower()}"
+badge_class = f"cti-badge {lvl.lower()}"
 
 st.markdown(f"""
-<div style="background: rgba(6, 78, 59, 0.7); padding: 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1);">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="margin: 0; color: #f8fafc;">{selected_zone['name']}</h3>
+<div style="background: linear-gradient(180deg, rgba(24, 24, 27, 0.96) 0%, rgba(15, 15, 18, 0.98) 100%); padding: 18px 22px; border-radius: 10px; border: 1px solid #27272a; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+        <h3 style="margin: 0; color: #f4f4f5;">{selected_zone['name']}</h3>
         <span class="{badge_class}">{lvl} ({score}%)</span>
     </div>
-    <p style="margin-top: 8px; color: #94a3b8; font-size: 0.9rem;">
-        Area: <b>{selected_zone['area_km2']} km²</b> | Water Dist: <b>{selected_zone['dist_water_km']} km</b> | Park Dist: <b>{selected_zone['dist_park_km']} km</b>
+    <p style="margin-top: 10px; color: #a1a1aa; font-size: 0.9rem;">
+        Area: <b style="color:#e4e4e7;">{selected_zone['area_km2']} km²</b> &nbsp;|&nbsp; Water Dist: <b style="color:#e4e4e7;">{selected_zone['dist_water_km']} km</b> &nbsp;|&nbsp; Park Dist: <b style="color:#e4e4e7;">{selected_zone['dist_park_km']} km</b>
     </p>
     <p style="color: #cbd5e1; font-size: 0.95rem; margin-bottom: 0;">
         <b>Primary Drivers:</b> {selected_zone['primary_drivers']}
